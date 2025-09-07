@@ -8,6 +8,11 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 // Public website pages (no authentication required)
+// Health check route for Docker
+Route::get('/health', function () {
+    return response()->json(['status' => 'healthy', 'timestamp' => now()]);
+});
+
 Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/services', [PageController::class, 'services'])->name('services');
