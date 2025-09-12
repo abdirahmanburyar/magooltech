@@ -1,7 +1,7 @@
 import React from 'react'
 import AdminLayout from '../../Layouts/AdminLayout'
 import { Link, router } from '@inertiajs/react'
-import { Plus, Edit, Trash2, Users, Mail, Calendar } from 'lucide-react'
+import { Plus, Edit, Trash2, Users as UsersIcon, Mail, Calendar } from 'lucide-react'
 
 export default function Users({ users }) {
     const handleDelete = (userId) => {
@@ -17,7 +17,7 @@ export default function Users({ users }) {
                 <div className="flex justify-between items-center">
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900 flex items-center">
-                            <Users className="w-6 h-6 mr-2 text-green-600" />
+                            <UsersIcon className="w-6 h-6 mr-2 text-green-600" />
                             User Management
                         </h1>
                         <p className="text-gray-600 mt-1">Manage system users and access</p>
@@ -36,7 +36,7 @@ export default function Users({ users }) {
                     <div className="bg-white rounded-lg p-6 shadow-sm border">
                         <div className="flex items-center">
                             <div className="p-2 bg-green-100 rounded-lg">
-                                <Users className="w-6 h-6 text-green-600" />
+                                <UsersIcon className="w-6 h-6 text-green-600" />
                             </div>
                             <div className="ml-4">
                                 <p className="text-sm font-medium text-gray-600">Total Users</p>
@@ -164,7 +164,7 @@ export default function Users({ users }) {
 
                     {users.length === 0 && (
                         <div className="text-center py-12">
-                            <Users className="mx-auto h-12 w-12 text-gray-400" />
+                            <UsersIcon className="mx-auto h-12 w-12 text-gray-400" />
                             <h3 className="mt-2 text-sm font-medium text-gray-900">No users found</h3>
                             <p className="mt-1 text-sm text-gray-500">
                                 Get started by creating a new user.
