@@ -7,6 +7,14 @@ git config --global --add safe.directory /var/www/html
 chown -R www-data:www-data /var/www/html
 chmod -R 755 /var/www/html
 
+# Wait for MySQL to be ready
+echo "Waiting for MySQL to be ready..."
+while ! mysqladmin ping -h mysql -u magooltech -pmagooltech_password --silent; do
+    echo "MySQL is not ready yet, waiting..."
+    sleep 2
+done
+echo "MySQL is ready!"
+
 # Install Composer dependencies if vendor directory doesn't exist
 if [ ! -d "vendor" ]; then
     echo "Installing Composer dependencies..."
@@ -18,6 +26,10 @@ if ! grep -q "APP_KEY=base64:" .env; then
     echo "Generating application key..."
     php artisan key:generate --no-interaction
 fi
+
+# Run database migrations
+echo "Running database migrations..."
+php artisan migrate --force
 
 # Create storage symlink if it doesn't exist
 if [ ! -L "public/storage" ]; then
