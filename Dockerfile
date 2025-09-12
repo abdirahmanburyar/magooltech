@@ -36,12 +36,7 @@ RUN mkdir -p storage/app/public/portfolio \
 RUN cp docker.env .env
 
 # Install PHP dependencies
-RUN pwd && ls -la && composer --version
-RUN composer install --no-dev --optimize-autoloader --no-interaction --verbose
-
-# Verify vendor directory exists
-RUN ls -la vendor/ || echo "Vendor directory not found"
-RUN ls -la vendor/autoload.php || echo "autoload.php not found"
+RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # Generate application key
 RUN php artisan key:generate --no-interaction
@@ -56,12 +51,12 @@ RUN chown -R www-data:www-data /var/www/html \
     && chmod -R 755 /var/www/html/storage \
     && chmod -R 755 /var/www/html/bootstrap/cache
 
+# Copy startup script and make it executable
+COPY docker/start.sh /usr/local/bin/start.sh
+RUN chmod +x /usr/local/bin/start.sh
+
 # Copy Supervisor configuration
 COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
-
-# Generate application key and create storage symlink
-RUN php artisan key:generate --no-interaction \
-    && php artisan storage:link
 
 # Expose port 3000
 EXPOSE 3000
