@@ -104,7 +104,7 @@ export default function Portfolio({ portfolios }) {
                                     <div className="flex items-center justify-between mb-4">
                                         <span className="text-sm text-gray-500 flex items-center">
                                             <Calendar className="w-4 h-4 mr-1" />
-                                            {portfolio.project_date ? new Date(portfolio.project_date).toLocaleDateString() : 'Recent'}
+                                            {portfolio.created_at ? new Date(portfolio.created_at).toLocaleDateString() : 'Recent'}
                                         </span>
                                         {portfolio.client_name && (
                                             <span className="text-sm font-medium text-green-600 bg-green-50 px-3 py-1 rounded-full">

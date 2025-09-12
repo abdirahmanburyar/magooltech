@@ -176,10 +176,10 @@ export default function Portfolio({ portfolios }) {
                                                     )}
                                                 </div>
 
-                                                {project.project_date && (
+                                                {project.created_at && (
                                                     <div className="flex items-center gap-1 text-xs text-gray-500">
                                                         <Calendar className="w-3 h-3" />
-                                                        {new Date(project.project_date).toLocaleDateString()}
+                                                        {new Date(project.created_at).toLocaleDateString()}
                                                     </div>
                                                 )}
                                             </div>

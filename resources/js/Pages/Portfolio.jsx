@@ -109,7 +109,7 @@ export default function Portfolio({ portfolios }) {
                                         </span>
                                         <div className="flex items-center text-gray-500 text-sm">
                                             <Calendar className="w-4 h-4 mr-1" />
-                                            {new Date(portfolio.project_date).toLocaleDateString()}
+                                            {new Date(portfolio.created_at).toLocaleDateString()}
                                         </div>
                                     </div>
                                     <h3 className="text-xl font-semibold text-gray-900 mb-3">
@@ -172,7 +172,7 @@ export default function Portfolio({ portfolios }) {
                                 </span>
                                 <div className="flex items-center text-gray-500 text-sm">
                                     <Calendar className="w-4 h-4 mr-1" />
-                                    {new Date(selectedProject.project_date).toLocaleDateString()}
+                                    {new Date(selectedProject.created_at).toLocaleDateString()}
                                 </div>
                             </div>
                             <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -189,7 +189,7 @@ export default function Portfolio({ portfolios }) {
                                 <div>
                                     <h4 className="font-semibold text-gray-900 mb-2">Project Date</h4>
                                     <p className="text-gray-600">
-                                        {new Date(selectedProject.project_date).toLocaleDateString()}
+                                        {new Date(selectedProject.created_at).toLocaleDateString()}
                                     </p>
                                 </div>
                             </div>

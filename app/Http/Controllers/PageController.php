@@ -30,7 +30,7 @@ class PageController extends Controller
 
         $portfolios = Portfolio::where('status', 'published')
             ->where('is_featured', true)
-            ->orderBy('project_date', 'desc')
+            ->orderBy('created_at', 'desc')
             ->limit(6)
             ->get();
 
@@ -108,7 +108,7 @@ class PageController extends Controller
     public function portfolio()
     {
         $portfolios = Portfolio::where('status', 'published')
-            ->orderBy('project_date', 'desc')
+            ->orderBy('created_at', 'desc')
             ->get();
 
         return Inertia::render('Portfolio', [

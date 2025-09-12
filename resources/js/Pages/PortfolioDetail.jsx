@@ -206,7 +206,7 @@ export default function PortfolioDetail({ portfolio, relatedPortfolios }) {
                                             </span>
                                             <div className="flex items-center text-gray-500 text-sm">
                                                 <Calendar className="w-4 h-4 mr-1" />
-                                                {formatDate(relatedPortfolio.project_date)}
+                                                {formatDate(relatedPortfolio.created_at)}
                                             </div>
                                         </div>
                                         <h3 className="text-xl font-semibold text-gray-900 mb-3 line-clamp-2">

@@ -172,7 +172,7 @@ export default function Dashboard({ stats, recentPosts, recentPortfolios, recent
                                                     {portfolio.title}
                                                 </p>
                                                 <p className="text-sm text-gray-500">
-                                                    {portfolio.client_name} • {new Date(portfolio.project_date).toLocaleDateString()}
+                                                    {portfolio.client_name} • {new Date(portfolio.created_at).toLocaleDateString()}
                                                 </p>
                                             </div>
                                             <div className="flex items-center space-x-2">
