@@ -11,23 +11,12 @@ return new class extends Migration
         Schema::create('portfolios', function (Blueprint $table) {
             $table->id();
             $table->string('title');
-            $table->string('slug')->unique();
-            $table->text('description');
+            $table->uuid('uuid')->unique();
             $table->longText('content')->nullable();
-            $table->string('image')->nullable();
             $table->string('client_name')->nullable();
-            $table->string('project_url')->nullable();
-            $table->date('project_date');
-            $table->string('category')->nullable();
-            $table->string('duration')->nullable();
-            $table->string('team_size')->nullable();
-            $table->json('technologies')->nullable();
             $table->json('images')->nullable();
-            $table->json('tags')->nullable();
-            $table->json('results')->nullable();
             $table->string('status')->default('published');
             $table->boolean('is_featured')->default(false);
-            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }

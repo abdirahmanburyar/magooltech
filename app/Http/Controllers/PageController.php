@@ -34,8 +34,9 @@ class PageController extends Controller
             ->limit(6)
             ->get();
 
-        $slides = Slide::where('is_active', true)
-            ->orderBy('sort_order')
+        $slides = Slide::active()
+            ->published()
+            ->ordered()
             ->get();
 
         $partners = Partner::where('is_active', true)
@@ -115,13 +116,13 @@ class PageController extends Controller
         ]);
     }
 
-    public function portfolioDetail($slug)
+    public function portfolioDetail($uuid)
     {
-        $portfolio = Portfolio::where('slug', $slug)
+        $portfolio = Portfolio::where('uuid', $uuid)
             ->firstOrFail();
 
         $relatedPortfolios = Portfolio::where('id', '!=', $portfolio->id)
-            ->where('category', $portfolio->category)
+            ->where('status', 'published')
             ->limit(3)
             ->get();
 

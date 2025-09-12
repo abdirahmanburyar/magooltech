@@ -1,35 +1,32 @@
-import { Head, useForm } from '@inertiajs/react'
+import { Head, useForm, usePage } from '@inertiajs/react'
 import AdminLayout from '@/Layouts/AdminLayout'
-import { ArrowLeft, Save, X, Plus, Trash2, Star } from 'lucide-react'
+import { ArrowLeft, Save, X, Upload, Image as ImageIcon } from 'lucide-react'
 import { useState } from 'react'
+import MDEditor from '@uiw/react-md-editor'
 
 export default function PortfolioForm({ portfolio = null }) {
     const isEdit = !!portfolio
     const title = isEdit ? 'Edit Portfolio Item' : 'Create Portfolio Item'
+    const { csrf_token } = usePage().props
 
-    const [tags, setTags] = useState(portfolio?.tags || [])
-    const [results, setResults] = useState(portfolio?.results || [])
-    const [newTag, setNewTag] = useState('')
-    const [newResult, setNewResult] = useState('')
+    const [images, setImages] = useState(portfolio?.images || [])
+    const [uploading, setUploading] = useState(false)
+    const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 })
 
     const { data, setData, post: submit, put, processing, errors, reset } = useForm({
         title: portfolio?.title || '',
-        excerpt: portfolio?.excerpt || '',
         content: portfolio?.content || '',
-        image: portfolio?.image || '',
         client_name: portfolio?.client_name || '',
-        category: portfolio?.category || '',
-        duration: portfolio?.duration || '',
-        team_size: portfolio?.team_size || '',
-        tags: tags,
-        results: results,
-        project_date: portfolio?.project_date || '',
+        images: images, // JSON array of image paths
         is_featured: portfolio?.is_featured || false,
         status: portfolio?.status || 'draft',
     })
 
     const handleSubmit = (e) => {
         e.preventDefault()
+        
+        // Update form data with current state
+        setData('images', images)
         
         if (isEdit) {
             put(route('admin.portfolio.update', portfolio.id))
@@ -38,34 +35,102 @@ export default function PortfolioForm({ portfolio = null }) {
         }
     }
 
-    const addTag = () => {
-        if (newTag.trim() && !tags.includes(newTag.trim())) {
-            const updatedTags = [...tags, newTag.trim()]
-            setTags(updatedTags)
-            setData('tags', updatedTags)
-            setNewTag('')
+    const handleImageUpload = async (e) => {
+        const files = Array.from(e.target.files)
+        if (files.length === 0) return
+
+        setUploading(true)
+        setUploadProgress({ current: 0, total: files.length })
+        
+        try {
+            // Upload files one by one
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i]
+                setUploadProgress({ current: i + 1, total: files.length })
+                
+                const formData = new FormData()
+                formData.append('image', file)
+                formData.append('_token', csrf_token)
+
+                const response = await window.axios.post(route('admin.portfolio.upload'), formData, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data',
+                    },
+                })
+
+                if (response.data.success) {
+                    const updatedImages = [...images, response.data.image_path]
+                    setImages(updatedImages)
+                } else {
+                    alert(`Upload failed for ${file.name}: ${response.data.message}`)
+                }
+            }
+        } catch (error) {
+            console.error('Upload error:', error)
+            alert('Upload failed: ' + (error.response?.data?.message || 'Unknown error'))
+        } finally {
+            setUploading(false)
+            setUploadProgress({ current: 0, total: 0 })
+            e.target.value = '' // Reset file input
         }
     }
 
-    const removeTag = (tagToRemove) => {
-        const updatedTags = tags.filter(tag => tag !== tagToRemove)
-        setTags(updatedTags)
-        setData('tags', updatedTags)
-    }
+    const removeImage = async (imagePath) => {
+        if (confirm('Are you sure you want to remove this image?')) {
+            try {
+                const response = await window.axios.delete(route('admin.portfolio.delete-image'), {
+                    data: { image_path: imagePath },
+                    headers: {
+                        'X-CSRF-TOKEN': csrf_token,
+                    },
+                })
 
-    const addResult = () => {
-        if (newResult.trim() && !results.includes(newResult.trim())) {
-            const updatedResults = [...results, newResult.trim()]
-            setResults(updatedResults)
-            setData('results', updatedResults)
-            setNewResult('')
+                if (response.data.success) {
+                    const updatedImages = images.filter(img => img !== imagePath)
+                    setImages(updatedImages)
+                } else {
+                    alert('Delete failed: ' + response.data.message)
+                }
+            } catch (error) {
+                console.error('Delete error:', error)
+                alert('Delete failed: ' + (error.response?.data?.message || 'Unknown error'))
+            }
         }
     }
 
-    const removeResult = (resultToRemove) => {
-        const updatedResults = results.filter(result => result !== resultToRemove)
-        setResults(updatedResults)
-        setData('results', updatedResults)
+    const getImageUrl = (imagePath) => {
+        if (imagePath.startsWith('http')) return imagePath
+        return `/storage/${imagePath}`
+    }
+
+    const handleDragOver = (e) => {
+        e.preventDefault()
+        e.currentTarget.classList.add('border-green-400', 'bg-green-50')
+    }
+
+    const handleDragLeave = (e) => {
+        e.preventDefault()
+        e.currentTarget.classList.remove('border-green-400', 'bg-green-50')
+    }
+
+    const handleDrop = (e) => {
+        e.preventDefault()
+        e.currentTarget.classList.remove('border-green-400', 'bg-green-50')
+        
+        const files = Array.from(e.dataTransfer.files).filter(file => 
+            file.type.startsWith('image/')
+        )
+        
+        if (files.length > 0) {
+            // Create a fake event object to reuse the upload handler
+            const fakeEvent = {
+                target: {
+                    files: files,
+                    value: ''
+                }
+            }
+            handleImageUpload(fakeEvent)
+        }
     }
 
     return (
@@ -131,90 +196,123 @@ export default function PortfolioForm({ portfolio = null }) {
                                     )}
                                 </div>
 
-                                {/* Excerpt */}
-                                <div>
-                                    <label htmlFor="excerpt" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Project Summary
-                                    </label>
-                                    <textarea
-                                        id="excerpt"
-                                        rows={3}
-                                        value={data.excerpt}
-                                        onChange={(e) => setData('excerpt', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="Brief description of the project"
-                                    />
-                                    {errors.excerpt && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.excerpt}</p>
-                                    )}
-                                </div>
-
                                 {/* Content */}
                                 <div>
-                                    <label htmlFor="content" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Project Details *
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Project Content
                                     </label>
-                                    <textarea
-                                        id="content"
-                                        rows={8}
-                                        value={data.content}
-                                        onChange={(e) => setData('content', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="Describe the project in detail..."
-                                    />
+                                    <div className="border border-gray-300 rounded-md overflow-hidden">
+                                        <MDEditor
+                                            value={data.content}
+                                            onChange={(value) => setData('content', value || '')}
+                                            data-color-mode="light"
+                                            height={400}
+                                            preview="edit"
+                                            hideToolbar={false}
+                                            visibleDragBar={false}
+                                        />
+                                    </div>
                                     {errors.content && (
                                         <p className="mt-1 text-sm text-red-600">{errors.content}</p>
                                     )}
                                 </div>
 
-                                {/* Image URL */}
+                                {/* Project Images Upload */}
                                 <div>
-                                    <label htmlFor="image" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Project Image URL *
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Project Images
                                     </label>
-                                    <input
-                                        type="url"
-                                        id="image"
-                                        value={data.image}
-                                        onChange={(e) => setData('image', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="https://example.com/project-image.jpg"
-                                    />
-                                    {errors.image && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.image}</p>
+                                    <div 
+                                        className="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-green-400 transition-colors"
+                                        onDrop={handleDrop}
+                                        onDragOver={handleDragOver}
+                                        onDragLeave={handleDragLeave}
+                                    >
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            multiple
+                                            onChange={handleImageUpload}
+                                            disabled={uploading}
+                                            className="hidden"
+                                            id="image-upload"
+                                        />
+                                        <label
+                                            htmlFor="image-upload"
+                                            className="cursor-pointer flex flex-col items-center justify-center text-center"
+                                        >
+                                            <Upload className="w-8 h-8 text-gray-400 mb-2" />
+                                            <span className="text-sm text-gray-600 mb-1">
+                                                {uploading ? `Uploading... (${uploadProgress.current}/${uploadProgress.total})` : 'Click to upload images or drag & drop'}
+                                            </span>
+                                            <span className="text-xs text-gray-500">
+                                                Supports multiple images (JPG, PNG, GIF, WebP)
+                                            </span>
+                                            {uploading && uploadProgress.total > 0 && (
+                                                <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                                                    <div 
+                                                        className="bg-green-500 h-2 rounded-full transition-all duration-300"
+                                                        style={{ width: `${(uploadProgress.current / uploadProgress.total) * 100}%` }}
+                                                    ></div>
+                                                </div>
+                                            )}
+                                        </label>
+                                    </div>
+                                    
+                                    {/* Display uploaded images */}
+                                    {images.length > 0 && (
+                                        <div className="mt-4">
+                                            <div className="flex items-center justify-between mb-3">
+                                                <span className="text-sm font-medium text-gray-700">
+                                                    Uploaded Images ({images.length})
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (confirm('Remove all images?')) {
+                                                            setImages([])
+                                                        }
+                                                    }}
+                                                    className="text-sm text-red-600 hover:text-red-800"
+                                                >
+                                                    Clear All
+                                                </button>
+                                            </div>
+                                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                                {images.map((imagePath, index) => (
+                                                    <div key={index} className="relative group">
+                                                        <img
+                                                            src={getImageUrl(imagePath)}
+                                                            alt={`Project image ${index + 1}`}
+                                                            className="w-full h-24 object-cover rounded-lg border border-gray-200"
+                                                            onError={(e) => {
+                                                                e.target.src = '/images/placeholder-image.png'
+                                                            }}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => removeImage(imagePath)}
+                                                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                                                        >
+                                                            <X className="w-3 h-3" />
+                                                        </button>
+                                                        <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 rounded-b-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                                            Image {index + 1}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
                                     )}
                                 </div>
                             </div>
 
                             {/* Sidebar */}
                             <div className="space-y-6">
-                                {/* Image Preview */}
-                                {data.image && (
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Image Preview
-                                        </label>
-                                        <div className="border border-gray-300 rounded-lg overflow-hidden">
-                                            <img
-                                                src={data.image}
-                                                alt="Preview"
-                                                className="w-full h-48 object-cover"
-                                                onError={(e) => {
-                                                    e.target.style.display = 'none'
-                                                    e.target.nextSibling.style.display = 'flex'
-                                                }}
-                                            />
-                                            <div className="hidden w-full h-48 bg-gray-100 items-center justify-center text-gray-500">
-                                                <span>Invalid image URL</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-
                                 {/* Status */}
                                 <div>
                                     <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Status *
+                                        Status
                                     </label>
                                     <select
                                         id="status"
@@ -226,187 +324,19 @@ export default function PortfolioForm({ portfolio = null }) {
                                         <option value="published">Published</option>
                                         <option value="archived">Archived</option>
                                     </select>
-                                    {errors.status && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.status}</p>
-                                    )}
                                 </div>
 
-                                {/* Project Date */}
-                                <div>
-                                    <label htmlFor="project_date" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Project Date
-                                    </label>
-                                    <input
-                                        type="date"
-                                        id="project_date"
-                                        value={data.project_date}
-                                        onChange={(e) => setData('project_date', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                    />
-                                    {errors.project_date && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.project_date}</p>
-                                    )}
-                                </div>
-
-                                {/* Category */}
-                                <div>
-                                    <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Category
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="category"
-                                        value={data.category}
-                                        onChange={(e) => setData('category', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="e.g., Web Development, Mobile App"
-                                    />
-                                    {errors.category && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.category}</p>
-                                    )}
-                                </div>
-
-                                {/* Duration */}
-                                <div>
-                                    <label htmlFor="duration" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Duration
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="duration"
-                                        value={data.duration}
-                                        onChange={(e) => setData('duration', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="e.g., 3 months, 6 weeks"
-                                    />
-                                    {errors.duration && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.duration}</p>
-                                    )}
-                                </div>
-
-                                {/* Team Size */}
-                                <div>
-                                    <label htmlFor="team_size" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Team Size
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="team_size"
-                                        value={data.team_size}
-                                        onChange={(e) => setData('team_size', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="e.g., 5 members, 3 developers"
-                                    />
-                                    {errors.team_size && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.team_size}</p>
-                                    )}
-                                </div>
-
-                                {/* Featured */}
                                 <div className="flex items-center">
                                     <input
                                         type="checkbox"
                                         id="is_featured"
                                         checked={data.is_featured}
                                         onChange={(e) => setData('is_featured', e.target.checked)}
-                                        className="h-4 w-4 text-yellow-600 focus:ring-yellow-500 border-gray-300 rounded"
+                                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                                     />
-                                    <label htmlFor="is_featured" className="ml-2 block text-sm text-gray-900 flex items-center gap-1">
-                                        <Star className="w-4 h-4" />
+                                    <label htmlFor="is_featured" className="ml-2 block text-sm text-gray-700">
                                         Featured Project
                                     </label>
-                                </div>
-
-                                {/* Tags */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Technologies Used
-                                    </label>
-                                    <div className="space-y-2">
-                                        <div className="flex gap-2">
-                                            <input
-                                                type="text"
-                                                value={newTag}
-                                                onChange={(e) => setNewTag(e.target.value)}
-                                                onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-                                                className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                                placeholder="Add technology"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={addTag}
-                                                className="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                                            >
-                                                <Plus className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                        <div className="flex flex-wrap gap-2">
-                                            {tags.map((tag, index) => (
-                                                <span
-                                                    key={index}
-                                                    className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-full"
-                                                >
-                                                    {tag}
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => removeTag(tag)}
-                                                        className="text-blue-600 hover:text-blue-800"
-                                                    >
-                                                        <X className="w-3 h-3" />
-                                                    </button>
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                    {errors.tags && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.tags}</p>
-                                    )}
-                                </div>
-
-                                {/* Results */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Project Results
-                                    </label>
-                                    <div className="space-y-2">
-                                        <div className="flex gap-2">
-                                            <input
-                                                type="text"
-                                                value={newResult}
-                                                onChange={(e) => setNewResult(e.target.value)}
-                                                onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addResult())}
-                                                className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                                placeholder="Add result"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={addResult}
-                                                className="px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
-                                            >
-                                                <Plus className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                        <div className="space-y-1">
-                                            {results.map((result, index) => (
-                                                <div
-                                                    key={index}
-                                                    className="flex items-center justify-between px-3 py-2 bg-green-100 text-green-800 text-sm rounded"
-                                                >
-                                                    <span>{result}</span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => removeResult(result)}
-                                                        className="text-green-600 hover:text-green-800"
-                                                    >
-                                                        <X className="w-3 h-3" />
-                                                    </button>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                    {errors.results && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.results}</p>
-                                    )}
                                 </div>
                             </div>
                         </div>

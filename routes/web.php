@@ -18,7 +18,7 @@ Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/services', [PageController::class, 'services'])->name('services');
 Route::get('/services/{slug}', [PageController::class, 'service'])->name('service.detail');
 Route::get('/portfolio', [PageController::class, 'portfolio'])->name('portfolio');
-Route::get('/portfolio/{slug}', [PageController::class, 'portfolioDetail'])->name('portfolio.detail');
+Route::get('/portfolio/{uuid}', [PageController::class, 'portfolioDetail'])->name('portfolio.detail');
 Route::get('/blog', [PageController::class, 'blog'])->name('blog');
 Route::get('/blog/{slug}', [PageController::class, 'post'])->name('post.detail');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
@@ -53,6 +53,10 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::get('/portfolio/{portfolio}/edit', [AdminController::class, 'editPortfolio'])->name('portfolio.edit');
     Route::put('/portfolio/{portfolio}', [AdminController::class, 'updatePortfolio'])->name('portfolio.update');
     Route::delete('/portfolio/{portfolio}', [AdminController::class, 'destroyPortfolio'])->name('portfolio.destroy');
+    
+    // Portfolio image upload routes
+    Route::post('/portfolio/upload', [AdminController::class, 'uploadPortfolioImage'])->name('admin.portfolio.upload');
+    Route::delete('/portfolio/delete-image', [AdminController::class, 'deletePortfolioImage'])->name('admin.portfolio.delete-image');
     
     // Contacts
     Route::get('/contacts', [AdminController::class, 'contacts'])->name('contacts');

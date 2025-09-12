@@ -21,6 +21,7 @@ class ModuleDataSeeder extends Seeder
             'button_text' => 'Get Started',
             'button_url' => '/contact',
             'is_active' => true,
+            'is_published' => true,
             'sort_order' => 1,
         ]);
 
@@ -31,7 +32,30 @@ class ModuleDataSeeder extends Seeder
             'button_text' => 'Our Services',
             'button_url' => '/services',
             'is_active' => true,
+            'is_published' => true,
             'sort_order' => 2,
+        ]);
+
+        Slide::create([
+            'title' => 'Innovative Digital Solutions',
+            'description' => 'Custom software development and digital transformation services tailored to your business needs.',
+            'image' => 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2015&q=80',
+            'button_text' => 'View Portfolio',
+            'button_url' => '/portfolio',
+            'is_active' => true,
+            'is_published' => true,
+            'sort_order' => 3,
+        ]);
+
+        Slide::create([
+            'title' => '24/7 Technical Support',
+            'description' => 'Round-the-clock technical support and maintenance services to keep your systems running smoothly.',
+            'image' => 'https://images.unsplash.com/photo-1553877522-43269d4ea984?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80',
+            'button_text' => 'Contact Us',
+            'button_url' => '/contact',
+            'is_active' => true,
+            'is_published' => true,
+            'sort_order' => 4,
         ]);
 
         // Create Partners

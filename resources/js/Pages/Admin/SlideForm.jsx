@@ -1,28 +1,117 @@
 import { Head, useForm } from '@inertiajs/react'
 import AdminLayout from '@/Layouts/AdminLayout'
-import { ArrowLeft, Save, X } from 'lucide-react'
+import { ArrowLeft, Save, X, Upload, Eye, EyeOff } from 'lucide-react'
+import { useState } from 'react'
 
 export default function SlideForm({ slide = null }) {
     const isEdit = !!slide
     const title = isEdit ? 'Edit Slide' : 'Create Slide'
+    
+    const [imageFile, setImageFile] = useState(null)
+    const [imagePreview, setImagePreview] = useState(
+        slide?.image ? (slide.image.startsWith('http') ? slide.image : `/storage/${slide.image}`) : ''
+    )
 
     const { data, setData, post, put, processing, errors, reset } = useForm({
-        title: slide?.title || '',
-        description: slide?.description || '',
         image: slide?.image || '',
-        button_text: slide?.button_text || '',
-        button_url: slide?.button_url || '',
         is_active: slide?.is_active || true,
+        is_published: slide?.is_published || false,
         sort_order: slide?.sort_order || 0,
     })
+
+    const handleImageUpload = (e) => {
+        const file = e.target.files[0]
+        if (file) {
+            setImageFile(file)
+            const reader = new FileReader()
+            reader.onload = (e) => {
+                setImagePreview(e.target.result)
+            }
+            reader.readAsDataURL(file)
+        }
+    }
+
+    const removeImage = () => {
+        setImageFile(null)
+        setImagePreview('')
+        setData('image', '')
+    }
 
     const handleSubmit = (e) => {
         e.preventDefault()
         
+        // For creating new slide, image file is required
+        if (!isEdit && !imageFile) {
+            alert('Please select an image to upload.')
+            return
+        }
+        
+        // If no new file is being uploaded (edit mode only), use regular form data
+        if (!imageFile && isEdit) {
+            const formData = { ...data }
+            if (slide?.image) {
+                formData.image = slide.image
+            }
+            
+            put(route('admin.slides.update', slide.id), formData)
+            return
+        }
+        
+        // Use FormData when uploading a file (create or edit with new file)
+        const formData = new FormData()
+        
+        // Add the image file
+        formData.append('image', imageFile)
+        
+        // Add other form fields
+        Object.keys(data).forEach(key => {
+            if (key !== 'image' && data[key] !== null && data[key] !== undefined) {
+                // Convert boolean values to proper booleans
+                if (key === 'is_active' || key === 'is_published') {
+                    formData.append(key, data[key] ? '1' : '0')
+                } else {
+                    formData.append(key, data[key])
+                }
+            }
+        })
+        
+        
         if (isEdit) {
-            put(route('admin.slides.update', slide.id))
+            // Use axios directly for file uploads
+            window.axios.put(route('admin.slides.update', slide.id), formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            }).then(response => {
+                window.location.href = route('admin.slides')
+            }).catch(error => {
+                if (error.response && error.response.data) {
+                    // Show validation errors to user
+                    if (error.response.data.errors) {
+                        const errorMessages = Object.values(error.response.data.errors).flat().join('\n')
+                        alert('Validation errors:\n' + errorMessages)
+                    }
+                }
+            })
         } else {
-            post(route('admin.slides.store'))
+            // Use axios directly for file uploads
+            window.axios.post(route('admin.slides.store'), formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            }).then(response => {
+                window.location.href = route('admin.slides')
+            }).catch(error => {
+                if (error.response && error.response.data) {
+                    // Show validation errors to user
+                    if (error.response.data.errors) {
+                        const errorMessages = Object.values(error.response.data.errors).flat().join('\n')
+                        alert('Validation errors:\n' + errorMessages)
+                    }
+                }
+            })
         }
     }
 
@@ -53,140 +142,80 @@ export default function SlideForm({ slide = null }) {
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             {/* Left Column */}
                             <div className="space-y-6">
-                                {/* Title */}
-                                <div>
-                                    <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Slide Title *
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="title"
-                                        value={data.title}
-                                        onChange={(e) => setData('title', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="Enter slide title"
-                                    />
-                                    {errors.title && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.title}</p>
-                                    )}
-                                </div>
 
-                                {/* Description */}
-                                <div>
-                                    <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Description
-                                    </label>
-                                    <textarea
-                                        id="description"
-                                        rows={3}
-                                        value={data.description}
-                                        onChange={(e) => setData('description', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="Enter slide description"
-                                    />
-                                    {errors.description && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.description}</p>
-                                    )}
-                                </div>
-
-                                {/* Image URL */}
+                                {/* Image Upload */}
                                 <div>
                                     <label htmlFor="image" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Background Image URL *
+                                        Background Image *
                                     </label>
-                                    <input
-                                        type="url"
-                                        id="image"
-                                        value={data.image}
-                                        onChange={(e) => setData('image', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="https://example.com/slide-image.jpg"
-                                    />
+                                    <div className="space-y-3">
+                                        {/* File Input */}
+                                        <div className="flex items-center justify-center w-full">
+                                            <label htmlFor="image" className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                                    <Upload className="w-8 h-8 mb-4 text-gray-500" />
+                                                    <p className="mb-2 text-sm text-gray-500">
+                                                        <span className="font-semibold">Click to upload</span> or drag and drop
+                                                    </p>
+                                                    <p className="text-xs text-gray-500">PNG, JPG, GIF up to 10MB</p>
+                                                </div>
+                                                <input
+                                                    id="image"
+                                                    type="file"
+                                                    className="hidden"
+                                                    accept="image/*"
+                                                    onChange={handleImageUpload}
+                                                />
+                                            </label>
+                                        </div>
+                                        
+                                        {/* Image Preview */}
+                                        {imagePreview && (
+                                            <div className="relative">
+                                                <img
+                                                    src={imagePreview}
+                                                    alt="Preview"
+                                                    className="w-full h-48 object-cover rounded-lg border border-gray-300"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={removeImage}
+                                                    className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                                                >
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
                                     {errors.image && (
                                         <p className="mt-1 text-sm text-red-600">{errors.image}</p>
                                     )}
                                 </div>
 
-                                {/* CTA Button Text */}
-                                <div>
-                                    <label htmlFor="button_text" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Button Text
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="button_text"
-                                        value={data.button_text}
-                                        onChange={(e) => setData('button_text', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="e.g., Learn More, Get Started, Contact Us"
-                                    />
-                                    {errors.button_text && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.button_text}</p>
-                                    )}
-                                </div>
-
-                                {/* CTA Button URL */}
-                                <div>
-                                    <label htmlFor="button_url" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Button URL
-                                    </label>
-                                    <input
-                                        type="url"
-                                        id="button_url"
-                                        value={data.button_url}
-                                        onChange={(e) => setData('button_url', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="https://example.com/action"
-                                    />
-                                    {errors.button_url && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.button_url}</p>
-                                    )}
-                                </div>
                             </div>
 
                             {/* Right Column */}
                             <div className="space-y-6">
-                                {/* Image Preview */}
-                                {data.image && (
+                                {/* Slide Preview */}
+                                {imagePreview && (
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Image Preview
+                                            Slide Preview
                                         </label>
-                                        <div className="border border-gray-300 rounded-lg overflow-hidden">
-                                            <img
-                                                src={data.image}
-                                                alt="Slide Preview"
-                                                className="w-full h-48 object-cover"
-                                                onError={(e) => {
-                                                    e.target.style.display = 'none'
-                                                    e.target.nextSibling.style.display = 'flex'
-                                                }}
-                                            />
-                                            <div className="hidden w-full h-48 bg-gray-100 items-center justify-center text-gray-500">
-                                                <span>Invalid image URL</span>
+                                        <div className="border border-gray-300 rounded-lg overflow-hidden bg-gray-900">
+                                            <div className="relative h-48 bg-cover bg-center" style={{ backgroundImage: `url(${imagePreview})` }}>
+                                                <div className="absolute inset-0 bg-black bg-opacity-20"></div>
+                                                <div className="relative z-10 h-full flex items-center justify-center">
+                                                    <div className="text-center text-white">
+                                                        <div className="text-4xl mb-2">🖼️</div>
+                                                        <p className="text-sm opacity-90">Image Slide</p>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 )}
 
-                                {/* CTA Button Preview */}
-                                {(data.button_text && data.button_url) && (
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Button Preview
-                                        </label>
-                                        <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
-                                            <a
-                                                href={data.button_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-block bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"
-                                            >
-                                                {data.button_text}
-                                            </a>
-                                        </div>
-                                    </div>
-                                )}
 
                                 {/* Sort Order */}
                                 <div>
@@ -219,6 +248,18 @@ export default function SlideForm({ slide = null }) {
                                         />
                                         <label htmlFor="is_active" className="ml-2 block text-sm text-gray-900">
                                             Active Slide
+                                        </label>
+                                    </div>
+                                    <div className="flex items-center">
+                                        <input
+                                            type="checkbox"
+                                            id="is_published"
+                                            checked={data.is_published}
+                                            onChange={(e) => setData('is_published', e.target.checked)}
+                                            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                        />
+                                        <label htmlFor="is_published" className="ml-2 block text-sm text-gray-900">
+                                            Published (visible on website)
                                         </label>
                                     </div>
                                 </div>

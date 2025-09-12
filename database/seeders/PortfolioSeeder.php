@@ -12,47 +12,35 @@ class PortfolioSeeder extends Seeder
         $portfolios = [
             [
                 'title' => 'Manufacturing Company ERP Implementation',
-                'description' => 'Complete Odoo implementation for a mid-size manufacturing company, resulting in 40% efficiency improvement and streamlined operations.',
+                'content' => 'Complete Odoo implementation for a mid-size manufacturing company, resulting in 40% efficiency improvement and streamlined operations. This project involved custom module development, data migration, and comprehensive training for the client team.',
                 'client_name' => 'TechManufacturing Inc.',
-                'project_date' => now()->subMonths(3),
-                'technologies' => ['Odoo ERP', 'Python', 'PostgreSQL', 'Docker'],
-                'images' => ['/assets/images/1.jpg'],
+                'images' => ['https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80'],
                 'status' => 'published',
                 'is_featured' => true,
-                'sort_order' => 1
             ],
             [
                 'title' => 'E-commerce Digital Marketing Campaign',
-                'description' => 'Strategic digital marketing campaign that increased online sales by 150% within 6 months through targeted SEO and PPC strategies.',
+                'content' => 'Strategic digital marketing campaign that increased online sales by 150% within 6 months through targeted SEO and PPC strategies. The campaign included social media management, content creation, and conversion optimization.',
                 'client_name' => 'FashionForward Store',
-                'project_date' => now()->subMonths(6),
-                'technologies' => ['Google Ads', 'Facebook Marketing', 'SEO', 'Analytics'],
-                'images' => ['/assets/images/2.jpg'],
+                'images' => ['https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80'],
                 'status' => 'published',
                 'is_featured' => true,
-                'sort_order' => 2
             ],
             [
                 'title' => 'Educational Institution Security System',
-                'description' => 'Biometric access control system implementation for enhanced security and attendance management across multiple campuses.',
+                'content' => 'Biometric access control system implementation for enhanced security and attendance management across multiple campuses. The system includes facial recognition, fingerprint scanning, and real-time monitoring capabilities.',
                 'client_name' => 'Metro University',
-                'project_date' => now()->subMonths(9),
-                'technologies' => ['Biometric Devices', 'Access Control', 'Database Management', 'Mobile App'],
-                'images' => ['/assets/images/1.jpg'],
+                'images' => ['https://images.unsplash.com/photo-1553877522-43269d4ea984?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80'],
                 'status' => 'published',
                 'is_featured' => true,
-                'sort_order' => 3
             ],
             [
                 'title' => 'Healthcare Management System',
-                'description' => 'Custom healthcare management solution with patient records, appointment scheduling, and billing integration.',
+                'content' => 'Custom healthcare management solution with patient records, appointment scheduling, and billing integration. The system streamlines operations and improves patient care through digital transformation.',
                 'client_name' => 'City Medical Center',
-                'project_date' => now()->subMonths(12),
-                'technologies' => ['Laravel', 'Vue.js', 'MySQL', 'API Integration'],
-                'images' => ['/assets/images/2.jpg'],
+                'images' => ['https://images.unsplash.com/photo-1576091160399-112ba8d25d1f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80'],
                 'status' => 'published',
                 'is_featured' => true,
-                'sort_order' => 4
             ]
         ];
 

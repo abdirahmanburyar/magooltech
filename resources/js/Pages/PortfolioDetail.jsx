@@ -2,6 +2,7 @@ import React from 'react'
 import Layout from '../Layouts/Layout'
 import { Link } from '@inertiajs/react'
 import { ExternalLink, Calendar, ArrowLeft, ArrowRight, Tag, Clock, Users } from 'lucide-react'
+import { marked } from 'marked'
 
 export default function PortfolioDetail({ portfolio, relatedPortfolios }) {
     const formatDate = (date) => {
@@ -27,7 +28,7 @@ export default function PortfolioDetail({ portfolio, relatedPortfolios }) {
                                 Back to Portfolio
                             </Link>
                             <span className="px-4 py-2 bg-green-100 text-green-600 rounded-full text-sm font-medium">
-                                {portfolio.category || 'Web Development'}
+                                Portfolio Project
                             </span>
                         </div>
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -35,18 +36,25 @@ export default function PortfolioDetail({ portfolio, relatedPortfolios }) {
                                 <h1 className="text-4xl lg:text-6xl font-bold text-gray-900 mb-6">
                                     {portfolio.title}
                                 </h1>
-                                <p className="text-xl text-gray-600 leading-relaxed mb-8">
-                                    {portfolio.description}
-                                </p>
+                                <div className="text-xl text-gray-600 leading-relaxed mb-8">
+                                    <div 
+                                        className="prose prose-lg max-w-none"
+                                        dangerouslySetInnerHTML={{ 
+                                            __html: portfolio.content ? marked(portfolio.content.substring(0, 200) + '...') : 'Project content coming soon...' 
+                                        }}
+                                    />
+                                </div>
                                 <div className="flex flex-wrap gap-4 mb-8">
                                     <div className="flex items-center text-gray-600">
                                         <Calendar className="w-5 h-5 mr-2" />
-                                        <span>{formatDate(portfolio.project_date)}</span>
+                                        <span>{formatDate(portfolio.created_at)}</span>
                                     </div>
-                                    <div className="flex items-center text-gray-600">
-                                        <Users className="w-5 h-5 mr-2" />
-                                        <span>Client: {portfolio.client_name}</span>
-                                    </div>
+                                    {portfolio.client_name && (
+                                        <div className="flex items-center text-gray-600">
+                                            <Users className="w-5 h-5 mr-2" />
+                                            <span>Client: {portfolio.client_name}</span>
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="flex flex-col sm:flex-row gap-4">
                                     <a
@@ -92,7 +100,7 @@ export default function PortfolioDetail({ portfolio, relatedPortfolios }) {
                                     Project Overview
                                 </h2>
                                 <div className="prose prose-lg max-w-none">
-                                    <div dangerouslySetInnerHTML={{ __html: portfolio.content }} />
+                                    <div dangerouslySetInnerHTML={{ __html: portfolio.content ? marked(portfolio.content) : 'No content available.' }} />
                                 </div>
                             </div>
 
@@ -109,65 +117,13 @@ export default function PortfolioDetail({ portfolio, relatedPortfolios }) {
                                             <span className="ml-2 font-medium text-gray-900">{portfolio.client_name}</span>
                                         </div>
                                         <div>
-                                            <span className="text-gray-600">Date:</span>
-                                            <span className="ml-2 font-medium text-gray-900">{formatDate(portfolio.project_date)}</span>
+                                            <span className="text-gray-600">Created:</span>
+                                            <span className="ml-2 font-medium text-gray-900">{formatDate(portfolio.created_at)}</span>
                                         </div>
-                                        <div>
-                                            <span className="text-gray-600">Category:</span>
-                                            <span className="ml-2 font-medium text-gray-900">{portfolio.category || 'Web Development'}</span>
-                                        </div>
-                                        {portfolio.duration && (
-                                            <div>
-                                                <span className="text-gray-600">Duration:</span>
-                                                <span className="ml-2 font-medium text-gray-900">{portfolio.duration}</span>
-                                            </div>
-                                        )}
-                                        {portfolio.team_size && (
-                                            <div>
-                                                <span className="text-gray-600">Team Size:</span>
-                                                <span className="ml-2 font-medium text-gray-900">{portfolio.team_size}</span>
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
 
-                                {/* Technologies */}
-                                {portfolio.technologies && portfolio.technologies.length > 0 && (
-                                    <div className="bg-gray-50 rounded-2xl p-6">
-                                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                                            Technologies Used
-                                        </h3>
-                                        <div className="flex flex-wrap gap-2">
-                                            {portfolio.technologies.map((tech, index) => (
-                                                <span 
-                                                    key={index}
-                                                    className="px-3 py-1 bg-white text-gray-700 rounded-full text-sm font-medium"
-                                                >
-                                                    {tech}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
 
-                                {/* Tags */}
-                                {portfolio.tags && portfolio.tags.length > 0 && (
-                                    <div className="bg-gray-50 rounded-2xl p-6">
-                                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                                            Tags
-                                        </h3>
-                                        <div className="flex flex-wrap gap-2">
-                                            {portfolio.tags.map((tag, index) => (
-                                                <span 
-                                                    key={index}
-                                                    className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium"
-                                                >
-                                                    #{tag}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
                             </div>
                         </div>
                     </div>

@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\Portfolio;
 use App\Models\Contact;
 use App\Models\User;
+use Illuminate\Http\Request;
 use App\Models\Partner;
 use App\Models\Slide;
 use App\Models\Gallery;
@@ -192,19 +193,19 @@ class AdminController extends Controller
     {
         $validated = request()->validate([
             'title' => 'required|string|max:255',
-            'excerpt' => 'nullable|string|max:500',
-            'content' => 'required|string',
-            'image' => 'required|string|max:255',
+            'description' => 'nullable|string|max:1000',
+            'content' => 'nullable|string',
             'client_name' => 'nullable|string|max:255',
-            'category' => 'nullable|string|max:255',
-            'duration' => 'nullable|string|max:255',
-            'team_size' => 'nullable|string|max:255',
-            'tags' => 'nullable|array',
-            'results' => 'nullable|array',
-            'project_date' => 'nullable|date',
+            'images' => 'nullable|array', // JSON array of image paths
             'is_featured' => 'boolean',
             'status' => 'required|in:draft,published,archived',
+            'sort_order' => 'integer|min:0',
         ]);
+
+        // Handle array fields - they might come as arrays or JSON strings
+        if (isset($validated['images']) && is_string($validated['images'])) {
+            $validated['images'] = json_decode($validated['images'], true);
+        }
 
         Portfolio::create($validated);
         return redirect()->route('admin.portfolio')->with('success', 'Portfolio item created successfully.');
@@ -219,19 +220,17 @@ class AdminController extends Controller
     {
         $validated = request()->validate([
             'title' => 'required|string|max:255',
-            'excerpt' => 'nullable|string|max:500',
-            'content' => 'required|string',
-            'image' => 'required|string|max:255',
+            'content' => 'nullable|string',
             'client_name' => 'nullable|string|max:255',
-            'category' => 'nullable|string|max:255',
-            'duration' => 'nullable|string|max:255',
-            'team_size' => 'nullable|string|max:255',
-            'tags' => 'nullable|array',
-            'results' => 'nullable|array',
-            'project_date' => 'nullable|date',
+            'images' => 'nullable|array', // JSON array of image paths
             'is_featured' => 'boolean',
             'status' => 'required|in:draft,published,archived',
         ]);
+
+        // Handle array fields - they might come as arrays or JSON strings
+        if (isset($validated['images']) && is_string($validated['images'])) {
+            $validated['images'] = json_decode($validated['images'], true);
+        }
 
         $portfolio->update($validated);
         return redirect()->route('admin.portfolio')->with('success', 'Portfolio item updated successfully.');
@@ -241,6 +240,59 @@ class AdminController extends Controller
     {
         $portfolio->delete();
         return redirect()->route('admin.portfolio')->with('success', 'Portfolio item deleted successfully.');
+    }
+
+    // Portfolio Image Upload Methods
+    public function uploadPortfolioImage(Request $request)
+    {
+        try {
+            $request->validate([
+                'image' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120', // 5MB max
+            ]);
+
+            $imagePath = $request->file('image')->store('portfolio', 'public');
+            
+            return response()->json([
+                'success' => true,
+                'image_path' => $imagePath,
+                'image_url' => asset('storage/' . $imagePath)
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to upload image: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function deletePortfolioImage(Request $request)
+    {
+        try {
+            $request->validate([
+                'image_path' => 'required|string',
+            ]);
+
+            $imagePath = $request->image_path;
+            
+            // Remove storage/ prefix if present
+            if (str_starts_with($imagePath, 'storage/')) {
+                $imagePath = str_replace('storage/', '', $imagePath);
+            }
+
+            if (\Storage::disk('public')->exists($imagePath)) {
+                \Storage::disk('public')->delete($imagePath);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Image deleted successfully'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to delete image: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     public function contacts()
@@ -391,14 +443,19 @@ class AdminController extends Controller
     public function storeSlide()
     {
         $validated = request()->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'image' => 'required|string|max:255',
-            'button_text' => 'nullable|string|max:255',
-            'button_url' => 'nullable|url|max:255',
-            'is_active' => 'boolean',
+            'image' => 'required|image|mimes:jpeg,png,jpg,gif|max:5120',
+            'is_active' => 'nullable|in:0,1,true,false',
+            'is_published' => 'nullable|in:0,1,true,false',
             'sort_order' => 'integer|min:0',
         ]);
+
+        // Convert string boolean values to actual booleans
+        $validated['is_active'] = filter_var($validated['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
+        $validated['is_published'] = filter_var($validated['is_published'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        // Store the uploaded file
+        $imagePath = request()->file('image')->store('slides', 'public');
+        $validated['image'] = $imagePath;
 
         Slide::create($validated);
         return redirect()->route('admin.slides')->with('success', 'Slide created successfully.');
@@ -411,15 +468,40 @@ class AdminController extends Controller
 
     public function updateSlide(Slide $slide)
     {
-        $validated = request()->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'image' => 'required|string|max:255',
-            'button_text' => 'nullable|string|max:255',
-            'button_url' => 'nullable|url|max:255',
-            'is_active' => 'boolean',
-            'sort_order' => 'integer|min:0',
-        ]);
+        // Check if we have a file upload
+        if (request()->hasFile('image')) {
+            $validated = request()->validate([
+                'image' => 'required|image|mimes:jpeg,png,jpg,gif|max:5120',
+                'is_active' => 'nullable|in:0,1,true,false',
+                'is_published' => 'nullable|in:0,1,true,false',
+                'sort_order' => 'integer|min:0',
+            ]);
+            
+            // Convert string boolean values to actual booleans
+            $validated['is_active'] = filter_var($validated['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
+            $validated['is_published'] = filter_var($validated['is_published'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            
+            // Delete old image if exists
+            if ($slide->image && \Storage::disk('public')->exists($slide->image)) {
+                \Storage::disk('public')->delete($slide->image);
+            }
+            $imagePath = request()->file('image')->store('slides', 'public');
+            $validated['image'] = $imagePath;
+        } else {
+            $validated = request()->validate([
+                'image' => 'required|string|max:255',
+                'is_active' => 'nullable|in:0,1,true,false',
+                'is_published' => 'nullable|in:0,1,true,false',
+                'sort_order' => 'integer|min:0',
+            ]);
+            
+            // Convert string boolean values to actual booleans
+            $validated['is_active'] = filter_var($validated['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
+            $validated['is_published'] = filter_var($validated['is_published'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            
+            // Keep existing image
+            $validated['image'] = $slide->image;
+        }
 
         $slide->update($validated);
         return redirect()->route('admin.slides')->with('success', 'Slide updated successfully.');
