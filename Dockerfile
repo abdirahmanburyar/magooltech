@@ -32,6 +32,16 @@ RUN mkdir -p storage/app/public/portfolio \
     && mkdir -p storage/logs \
     && mkdir -p bootstrap/cache
 
+# Create .env file from .env.example and configure for Docker
+RUN cp .env.example .env \
+    && sed -i 's/DB_CONNECTION=sqlite/DB_CONNECTION=mysql/' .env \
+    && sed -i 's/DB_HOST=127.0.0.1/DB_HOST=mysql/' .env \
+    && sed -i 's/DB_PORT=3306/DB_PORT=3306/' .env \
+    && sed -i 's/DB_DATABASE=laravel/DB_DATABASE=magooltech/' .env \
+    && sed -i 's/DB_USERNAME=root/DB_USERNAME=magooltech/' .env \
+    && sed -i 's/DB_PASSWORD=/DB_PASSWORD=magooltech_password/' .env \
+    && sed -i 's/APP_URL=http:\/\/localhost/APP_URL=http:\/\/localhost:3000/' .env
+
 # Install PHP dependencies
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
