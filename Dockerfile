@@ -14,10 +14,12 @@ RUN apt-get update && apt-get install -y \
     libzip-dev \
     zip \
     unzip \
-    nodejs \
-    npm \
     supervisor \
     && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip
+
+# Install Node.js 18
+RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+    && apt-get install -y nodejs
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -25,11 +27,18 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 # Copy application files
 COPY . .
 
+# Create necessary directories
+RUN mkdir -p storage/app/public/portfolio \
+    && mkdir -p storage/logs \
+    && mkdir -p bootstrap/cache
+
 # Install PHP dependencies
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # Install Node.js dependencies and build assets
-RUN npm install && npm run build
+RUN npm cache clean --force \
+    && npm install --no-audit --no-fund \
+    && npm run build
 
 # Set permissions
 RUN chown -R www-data:www-data /var/www/html \
@@ -39,8 +48,9 @@ RUN chown -R www-data:www-data /var/www/html \
 # Copy Supervisor configuration
 COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
-# Create storage symlink
-RUN php artisan storage:link
+# Generate application key and create storage symlink
+RUN php artisan key:generate --no-interaction \
+    && php artisan storage:link
 
 # Expose port 3000
 EXPOSE 3000
