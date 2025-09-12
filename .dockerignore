@@ -15,7 +15,6 @@ storage/framework/sessions/*
 storage/framework/views/*
 storage/logs/*
 bootstrap/cache/*
-vendor
 .phpunit.result.cache
 Homestead.json
 Homestead.yaml

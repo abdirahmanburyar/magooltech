@@ -64,7 +64,7 @@ REDIS_PORT=6379
 EOF
 
 # Install PHP dependencies
-RUN composer install --no-dev --optimize-autoloader --no-interaction
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
 
 # Install Node.js dependencies and build assets
 RUN npm cache clean --force \
