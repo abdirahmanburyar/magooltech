@@ -37,10 +37,14 @@ RUN cp docker.env .env
 
 # Install PHP dependencies
 RUN pwd && ls -la && composer --version
-RUN composer install --no-dev --optimize-autoloader --no-interaction
+RUN composer install --no-dev --optimize-autoloader --no-interaction --verbose
 
 # Verify vendor directory exists
 RUN ls -la vendor/ || echo "Vendor directory not found"
+RUN ls -la vendor/autoload.php || echo "autoload.php not found"
+
+# Generate application key
+RUN php artisan key:generate --no-interaction
 
 # Install Node.js dependencies and build assets
 RUN npm cache clean --force \
