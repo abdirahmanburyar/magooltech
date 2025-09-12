@@ -7,6 +7,13 @@ git config --global --add safe.directory /var/www/html
 chown -R www-data:www-data /var/www/html
 chmod -R 755 /var/www/html
 
+# Ensure correct database configuration
+echo "Setting correct database configuration..."
+sed -i 's/DB_HOST=127.0.0.1/DB_HOST=mysql/' .env
+sed -i 's/DB_DATABASE=.*/DB_DATABASE=magooltech/' .env
+sed -i 's/DB_USERNAME=.*/DB_USERNAME=magooltech/' .env
+sed -i 's/DB_PASSWORD=.*/DB_PASSWORD=magooltech_password/' .env
+
 # Wait for MySQL to be ready
 echo "Waiting for MySQL to be ready..."
 while ! php -r "
