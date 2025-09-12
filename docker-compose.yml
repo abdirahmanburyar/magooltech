@@ -71,23 +71,6 @@ services:
       timeout: 10s
       retries: 5
 
-  # Nginx Reverse Proxy
-  nginx:
-    image: nginx:alpine
-    container_name: magooltech_nginx
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./docker/nginx-proxy.conf:/etc/nginx/conf.d/default.conf
-      - ./public:/var/www/html/public
-    depends_on:
-      app:
-        condition: service_healthy
-    networks:
-      - magooltech_network
-
 volumes:
   mysql_data:
     driver: local
