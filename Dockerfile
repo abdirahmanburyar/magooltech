@@ -32,15 +32,34 @@ RUN mkdir -p storage/app/public/portfolio \
     && mkdir -p storage/logs \
     && mkdir -p bootstrap/cache
 
-# Create .env file from .env.example and configure for Docker
-RUN cp .env.example .env \
-    && sed -i 's/DB_CONNECTION=sqlite/DB_CONNECTION=mysql/' .env \
-    && sed -i 's/DB_HOST=127.0.0.1/DB_HOST=mysql/' .env \
-    && sed -i 's/DB_PORT=3306/DB_PORT=3306/' .env \
-    && sed -i 's/DB_DATABASE=laravel/DB_DATABASE=magooltech/' .env \
-    && sed -i 's/DB_USERNAME=root/DB_USERNAME=magooltech/' .env \
-    && sed -i 's/DB_PASSWORD=/DB_PASSWORD=magooltech_password/' .env \
-    && sed -i 's/APP_URL=http:\/\/localhost/APP_URL=http:\/\/localhost:3000/' .env
+# Create .env file for Docker environment
+RUN echo "APP_NAME=MagoolTech" > .env \
+    && echo "APP_ENV=production" >> .env \
+    && echo "APP_KEY=" >> .env \
+    && echo "APP_DEBUG=false" >> .env \
+    && echo "APP_URL=http://localhost:3000" >> .env \
+    && echo "" >> .env \
+    && echo "LOG_CHANNEL=stack" >> .env \
+    && echo "LOG_DEPRECATIONS_CHANNEL=null" >> .env \
+    && echo "LOG_LEVEL=debug" >> .env \
+    && echo "" >> .env \
+    && echo "DB_CONNECTION=mysql" >> .env \
+    && echo "DB_HOST=mysql" >> .env \
+    && echo "DB_PORT=3306" >> .env \
+    && echo "DB_DATABASE=magooltech" >> .env \
+    && echo "DB_USERNAME=magooltech" >> .env \
+    && echo "DB_PASSWORD=magooltech_password" >> .env \
+    && echo "" >> .env \
+    && echo "BROADCAST_DRIVER=log" >> .env \
+    && echo "CACHE_DRIVER=redis" >> .env \
+    && echo "FILESYSTEM_DISK=local" >> .env \
+    && echo "QUEUE_CONNECTION=redis" >> .env \
+    && echo "SESSION_DRIVER=redis" >> .env \
+    && echo "SESSION_LIFETIME=120" >> .env \
+    && echo "" >> .env \
+    && echo "REDIS_HOST=redis" >> .env \
+    && echo "REDIS_PASSWORD=null" >> .env \
+    && echo "REDIS_PORT=6379" >> .env
 
 # Install PHP dependencies
 RUN composer install --no-dev --optimize-autoloader --no-interaction
