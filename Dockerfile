@@ -32,39 +32,15 @@ RUN mkdir -p storage/app/public/portfolio \
     && mkdir -p storage/logs \
     && mkdir -p bootstrap/cache
 
-# Create .env file for Docker environment
-RUN cat > .env << 'EOF'
-APP_NAME=MagoolTech
-APP_ENV=production
-APP_KEY=
-APP_DEBUG=false
-APP_URL=http://localhost:3000
-
-LOG_CHANNEL=stack
-LOG_DEPRECATIONS_CHANNEL=null
-LOG_LEVEL=debug
-
-DB_CONNECTION=mysql
-DB_HOST=mysql
-DB_PORT=3306
-DB_DATABASE=magooltech
-DB_USERNAME=magooltech
-DB_PASSWORD=magooltech_password
-
-BROADCAST_DRIVER=log
-CACHE_DRIVER=redis
-FILESYSTEM_DISK=local
-QUEUE_CONNECTION=redis
-SESSION_DRIVER=redis
-SESSION_LIFETIME=120
-
-REDIS_HOST=redis
-REDIS_PASSWORD=null
-REDIS_PORT=6379
-EOF
+# Copy docker.env to .env
+RUN cp docker.env .env
 
 # Install PHP dependencies
-RUN composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
+RUN pwd && ls -la && composer --version
+RUN composer install --no-dev --optimize-autoloader --no-interaction
+
+# Verify vendor directory exists
+RUN ls -la vendor/ || echo "Vendor directory not found"
 
 # Install Node.js dependencies and build assets
 RUN npm cache clean --force \
