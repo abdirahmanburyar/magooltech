@@ -9,11 +9,18 @@ chmod -R 755 /var/www/html
 
 # Wait for MySQL to be ready
 echo "Waiting for MySQL to be ready..."
-while ! mysqladmin ping -h mysql -u magooltech -pmagooltech_password --silent; do
+while ! php -r "
+try {
+    \$pdo = new PDO('mysql:host=mysql;port=3306', 'magooltech', 'magooltech_password');
+    echo 'MySQL is ready!' . PHP_EOL;
+    exit(0);
+} catch (Exception \$e) {
+    exit(1);
+}
+"; do
     echo "MySQL is not ready yet, waiting..."
     sleep 2
 done
-echo "MySQL is ready!"
 
 # Install Composer dependencies if vendor directory doesn't exist
 if [ ! -d "vendor" ]; then
